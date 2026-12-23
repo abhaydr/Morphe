@@ -33,5 +33,13 @@
   "com.flightradar24free": {
     "sha256": ["4648132fa0a6f268717aa3d2436f750a63c5272a50e76dd7189591f83707dfec"],
     "seen": "11.14.0"
+  },
+  "com.instagram.android": {
+    "sha256": ["5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"],
+    "subject": "CN=Kevin Systrom, O=Instagram Inc, L=San Francisco, ST=California, C=US"
+  },
+  "com.twitter.android": {
+    "sha256": ["0fd9a0cfb07b65950997b4eaebdc53931392391aa406538a3b04073bc2ce2fe9"],
+    "subject": "CN=Leland Rechis, OU=Mobile, O=\"Twitter, Inc.\", L=San Francisco, ST=CA, C=US"
   }
 }

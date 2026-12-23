@@ -8,7 +8,6 @@
       "repo": "MorpheApp/morphe-patches",
       "branch": "main",
       "apkmirror_path": "google-inc/youtube",
-      "apkmirror_only": true,
       "display_name": "YouTube"
     },
     "com.reddit.frontpage": {
@@ -16,7 +15,6 @@
       "repo": "MorpheApp/morphe-patches",
       "branch": "main",
       "apkmirror_path": "redditinc/reddit",
-      "apkmirror_only": true,
       "display_name": "Reddit"
     },
     "com.instagram.android": {
@@ -24,7 +22,6 @@
       "repo": "crimera/piko",
       "branch": "main",
       "apkmirror_path": "instagram/instagram-instagram",
-      "apkmirror_only": true,
       "display_name": "Instagram"
     },
     "com.twitter.android": {
@@ -32,7 +29,6 @@
       "repo": "crimera/piko-newx",
       "branch": "main",
       "apkmirror_path": "x-corp/twitter",
-      "apkmirror_only": true,
       "display_name": "X"
     }
   },
