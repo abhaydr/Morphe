@@ -105,6 +105,10 @@
           "pattern": "^[^/\\s]+/[^/\\s]+$",
           "description": "Optional. APKMirror publisher/package slug (single slash, no whitespace). Without it the APKMirror sources are skipped."
         },
+        "apkmirror_only": {
+          "type": "boolean",
+          "description": "Optional. When true, download APKs only from APKMirror (skips Google Play, APKPure, and non-APKMirror cached URLs)."
+        },
         "pin_version": {
           "type": "string",
           "pattern": "^\\d+(\\.\\d+)+$",

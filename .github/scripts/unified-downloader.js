@@ -100,6 +100,23 @@ function getApkmirrorPath(packageId) {
   return config.patch_repos?.[process.env.APK_BUILD_ID || packageId]?.apkmirror_path || null;
 }
 
+/**
+ * Return true when config.json restricts this app to APKMirror downloads only.
+ */
+function isApkmirrorOnly(packageId) {
+  const config = loadConfig();
+  return config.patch_repos?.[process.env.APK_BUILD_ID || packageId]?.apkmirror_only === true;
+}
+
+function isApkmirrorUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' && parsed.hostname === 'www.apkmirror.com';
+  } catch {
+    return false;
+  }
+}
+
 // buildReleasePageUrl, apkmirrorReleaseTailCandidates, and
 // apkMirrorAuthHeader now live in src/download/url.js (imported at
 // the top of this file). They were extracted because the downloader
@@ -1708,17 +1725,24 @@ async function download(packageId, version, outputDir, opts = {}) {
     }
   }
 
+  const apkmirrorOnly = isApkmirrorOnly(packageId);
+  if (apkmirrorOnly) {
+    console.error(`[download] apkmirror_only enabled for ${packageId}; skipping Google Play and APKPure`);
+  }
+
   // Google Play first; preserve the existing URL/resolver chain on any failure.
-  try {
-    const played = await downloadWithGoopdl(packageId, version, outputDir, { resolveVersionCode: resolveGooglePlayVersionCode, ...opts });
-    if (acceptMinSdk(played, 'goopdl')) return played;
-  } catch (error) {
-    console.error(`[goopdl] ${error.message}; trying existing sources`);
+  if (!apkmirrorOnly) {
+    try {
+      const played = await downloadWithGoopdl(packageId, version, outputDir, { resolveVersionCode: resolveGooglePlayVersionCode, ...opts });
+      if (acceptMinSdk(played, 'goopdl')) return played;
+    } catch (error) {
+      console.error(`[goopdl] ${error.message}; trying existing sources`);
+    }
   }
 
   // The exact build the patch list names, before any cached or listed URL.
   const exactArch = config.preferred_arch || 'arm64-v8a';
-  const exactCodes = apkpureExact.patchListCodes(packageId, version, exactArch);
+  const exactCodes = apkmirrorOnly ? [] : apkpureExact.patchListCodes(packageId, version, exactArch);
   checkBudget();
   if (exactCodes.length) {
     const exact = await apkpureExact.downloadExactBuild({
@@ -1744,7 +1768,7 @@ async function download(packageId, version, outputDir, opts = {}) {
   // Step 1: Check URL cache
   checkBudget();
   const cachedUrl = fresh ? null : getCachedUrl(packageId, version, cacheDir);
-  if (cachedUrl && !wasRejected(cachedUrl.url)) {
+  if (cachedUrl && !wasRejected(cachedUrl.url) && (!apkmirrorOnly || isApkmirrorUrl(cachedUrl.url))) {
     console.error(`[download] Trying cache for ${packageId} v${version}`);
     try {
       const isValid = await verifyUrl(cachedUrl.url);
@@ -1768,7 +1792,7 @@ async function download(packageId, version, outputDir, opts = {}) {
   // Step 2: Check patches.json for existing URL
   checkBudget();
   const existingUrl = fresh ? null : loadExistingUrl(process.env.APK_BUILD_ID || packageId, version);
-  if (existingUrl && !wasRejected(existingUrl)) {
+  if (existingUrl && !wasRejected(existingUrl) && (!apkmirrorOnly || isApkmirrorUrl(existingUrl))) {
     console.error(`[download] Trying patches.json URL for ${packageId} v${version}`);
     try {
       const isValid = await verifyUrl(existingUrl);
@@ -1786,43 +1810,45 @@ async function download(packageId, version, outputDir, opts = {}) {
     }
   }
 
-  // Step 3: Try parallel resolution
+  // Step 3: Try parallel resolution (skipped when apkmirror_only is true so APKPure is never queried)
   checkBudget();
-  console.error(`[download] Starting parallel resolution for ${packageId} v${version}`);
   let triedApkpureVariants = false;
-  try {
-    const resolved = await parallelResolveSources(packageId, version, opts);
-    if (!wasRejected(resolved.url)) {
-      let result = null;
-      try {
-        result = await downloadWithUrl(resolved.url, outputDir, packageId, version, opts);
-      } catch (e) {
-        // APKPure's pick was for another architecture: another of its
-        // variants may be the right one, so try those below.
-        if (e.code !== ABI_MISMATCH || resolved.source !== 'apkeep') throw e;
-        console.error(`[download] ${e.message}`);
-        rejectedUrls.add(variantKey(resolved.url));
+  if (!apkmirrorOnly) {
+    console.error(`[download] Starting parallel resolution for ${packageId} v${version}`);
+    try {
+      const resolved = await parallelResolveSources(packageId, version, opts);
+      if (!wasRejected(resolved.url)) {
+        let result = null;
+        try {
+          result = await downloadWithUrl(resolved.url, outputDir, packageId, version, opts);
+        } catch (e) {
+          // APKPure's pick was for another architecture: another of its
+          // variants may be the right one, so try those below.
+          if (e.code !== ABI_MISMATCH || resolved.source !== 'apkeep') throw e;
+          console.error(`[download] ${e.message}`);
+          rejectedUrls.add(variantKey(resolved.url));
+        }
+        if (result && acceptMinSdk(result, resolved.source, { url: resolved.url })) {
+          // Save to URL cache
+          remember(resolved.url, resolved.source);
+          return result;
+        }
+      } else {
+        console.error(`[download] ${resolved.source} gave a URL that was already rejected; not downloading it again`);
       }
-      if (result && acceptMinSdk(result, resolved.source, { url: resolved.url })) {
-        // Save to URL cache
-        remember(resolved.url, resolved.source);
-        return result;
+      // APKPure lists several variants of one version; the smallest-first
+      // pick was rejected, so try the others before moving on.
+      if (resolved.source === 'apkeep') {
+        triedApkpureVariants = true;
+        const other = await tryOtherApkpureVariants(packageId, version, outputDir, [...rejectedUrls], opts, acceptMinSdk, remainingMs());
+        if (other) {
+          remember(other.url, 'apkeep');
+          return other.result;
+        }
       }
-    } else {
-      console.error(`[download] ${resolved.source} gave a URL that was already rejected; not downloading it again`);
+    } catch (e) {
+      console.error(`[download] Parallel resolution failed: ${e.message}`);
     }
-    // APKPure lists several variants of one version; the smallest-first
-    // pick was rejected, so try the others before moving on.
-    if (resolved.source === 'apkeep') {
-      triedApkpureVariants = true;
-      const other = await tryOtherApkpureVariants(packageId, version, outputDir, [...rejectedUrls], opts, acceptMinSdk, remainingMs());
-      if (other) {
-        remember(other.url, 'apkeep');
-        return other.result;
-      }
-    }
-  } catch (e) {
-    console.error(`[download] Parallel resolution failed: ${e.message}`);
   }
 
   // Step 4: Fallback to sequential (existing behavior)
@@ -1838,7 +1864,9 @@ async function download(packageId, version, outputDir, opts = {}) {
   // Try apkeep (skipped once APKPure's variants were tried: it would fetch
   // APKPure's own pick again)
   checkBudget();
-  if (triedApkpureVariants) {
+  if (apkmirrorOnly) {
+    console.error('[apkeep] Skipped: apkmirror_only enabled');
+  } else if (triedApkpureVariants) {
     console.error('[apkeep] Skipped: APKPure\'s variants were already tried');
   } else {
     console.error(`[apkeep] Attempting download for ${packageId} v${version}`);

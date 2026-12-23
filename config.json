@@ -6,60 +6,34 @@
     "com.google.android.youtube": {
       "name": "youtube",
       "repo": "MorpheApp/morphe-patches",
-      "branch": "dev",
-      "apkmirror_path": "google-inc/youtube",
-      "display_name": "YouTube"
-    },
-    "com.google.android.apps.youtube.music": {
-      "name": "ytmusic",
-      "repo": "MorpheApp/morphe-patches",
       "branch": "main",
-      "apkmirror_path": "google-inc/youtube-music",
-      "display_name": "YouTube Music"
+      "apkmirror_path": "google-inc/youtube",
+      "apkmirror_only": true,
+      "display_name": "YouTube"
     },
     "com.reddit.frontpage": {
       "name": "reddit",
       "repo": "MorpheApp/morphe-patches",
       "branch": "main",
       "apkmirror_path": "redditinc/reddit",
+      "apkmirror_only": true,
       "display_name": "Reddit"
     },
-    "com.sofascore.results": {
-      "name": "sofascore",
-      "repo": "heval99/Heval-Morphe-Patches",
+    "com.instagram.android": {
+      "name": "instagram",
+      "repo": "crimera/piko",
       "branch": "main",
-      "apkmirror_path": "sofascore/soccer-scores-and-sports-livescore-sofascore",
-      "display_name": "Sofascore"
+      "apkmirror_path": "instagram/instagram-instagram",
+      "apkmirror_only": true,
+      "display_name": "Instagram"
     },
-    "tv.twitch.android.app": {
-      "name": "twitch",
-      "repo": "jordanwoodson/lurk-morphe-patches",
+    "com.twitter.android": {
+      "name": "x",
+      "repo": "crimera/piko-newx",
       "branch": "main",
-      "apkmirror_path": "twitch-interactive-inc/twitch-live-streaming",
-      "display_name": "Twitch"
-    },
-    "com.kevinforeman.nzb360": {
-      "name": "nzb360",
-      "repo": "rushiranpise/morphe-patches",
-      "branch": "main",
-      "apkmirror_path": "kevin-foreman/nzb360",
-      "pin_patch_tag": "v1.18.3",
-      "display_name": "NZB360"
-    },
-    "org.mozilla.firefox": {
-      "name": "firefox",
-      "repo": "heval99/Heval-Morphe-Patches",
-      "branch": "main",
-      "apkmirror_path": "mozilla/firefox",
-      "display_name": "Firefox",
-      "additional_patch_repos": ["d0nj/morphe-patches"]
-    },
-    "com.flightradar24free": {
-      "name": "flightradar24",
-      "repo": "rushiranpise/morphe-patches",
-      "branch": "main",
-      "apkmirror_path": "flightradar24-ab/flightradar24-flight-tracker-2",
-      "display_name": "Flightradar24"
+      "apkmirror_path": "x-corp/twitter",
+      "apkmirror_only": true,
+      "display_name": "X"
     }
   },
   "cli": {

@@ -65,6 +65,7 @@ const KNOWN_APP_KEYS = new Set([
   'repo',
   'branch',
   'apkmirror_path',
+  'apkmirror_only',
   'pin_version',
   'apk_version_mode',
   'pin_patch_tag',
