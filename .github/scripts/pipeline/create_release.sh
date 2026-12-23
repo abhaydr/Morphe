@@ -73,6 +73,7 @@ for app_name in "${APPS[@]}"; do
   CHANGELOG=""
   if [ -s "${first_apk%.apk}.changelog.md" ]; then
     CHANGELOG="$(<"${first_apk%.apk}.changelog.md")"
+    CHANGELOG="$(printf '<details>\n<summary>Patch changelog</summary>\n\n%s\n\n</details>' "$CHANGELOG")"
   fi
 
   RELEASE_NOTES="$(printf '%s\n\n' \
